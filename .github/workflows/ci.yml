@@ -157,4 +157,4 @@ jobs:
           curl -s -X POST https://breezyparfait3190.grafana.net/api/annotations \
           -H "Authorization: Bearer ${{ secrets.GRAFANA_ACCESS_TOKEN }}" \
           -H "Content-Type: application/json" \
-          -d '{"dashboardUID":"haqch8w", "panelId":5, "tags":["backend","production"], "text":"Deployment" }'
+          -d '{"dashboardUID":"han2kjs", "panelId":13, "tags":["backend","production"], "text":"Deployment" }'
