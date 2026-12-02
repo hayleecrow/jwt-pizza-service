@@ -1,6 +1,7 @@
 #!/bin/bash
-# Usage: ./generatePizzaTraffic.sh http://localhost:3000 [minutes]
-# Simulates traffic against the pizza service for [minutes] (default 45), then stops itself.
+# Usage: ./generateDashboardTraffic.sh http://localhost:3000 [minutes]
+# Simulates a bit of every kind of traffic (sales, failures, logins, big orders) so every dashboard panel has data.
+# Runs for [minutes] (default 45), then stops itself.
 
 if [ -z "$1" ]; then
   echo "Usage: $0 <host> [minutes]   e.g. $0 http://localhost:3000 45"
