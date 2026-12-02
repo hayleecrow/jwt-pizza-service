@@ -5,45 +5,23 @@
 > [!NOTE]
 > Write a summary of the incident in a few sentences. Include what happened, why, the severity of the incident and how long the impact lasted.
 
-```md
-**EXAMPLE**:
+Between the hour of 13:00 and 13:05 on December 2, all users encountered an error when trying to order a pizza from the pizza factory. The event was triggered by a chaos monkey at 13:00. The chaos monkey was used to test our teams response time to failing orders.
 
-Between the hour of {time range of incident, e.g. 15:45 and 16:35} on {DATE}, {NUMBER} users encountered {EVENT SYMPTOMS}. The event was triggered by a {CHANGE} at {TIME OF CHANGE THAT CAUSED THE EVENT}. The {CHANGE} contained {DESCRIPTION OF OR REASON FOR THE CHANGE, such as a change in code to update a system}.
-
-A bug in this code caused {DESCRIPTION OF THE PROBLEM}. The event was detected by {MONITORING SYSTEM}. The team started working on the event by {RESOLUTION ACTIONS TAKEN}. This {SEVERITY LEVEL} incident affected {X%} of users.
-
-There was further impact as noted by {e.g. NUMBER OF SUPPORT TICKETS SUBMITTED, SOCIAL MEDIA MENTIONS, CALLS TO ACCOUNT MANAGERS} were raised in relation to this incident.
-```
+The bug was detected by Grafana alerting system that reported that all orders were returning the same error.
 
 ## Detection
 
 > [!NOTE]
 > When did the team detect the incident? How did they know it was happening? How could we improve time-to-detection? Consider: How would we have cut that time by half?
 
-```md
-**EXAMPLE**:
-
-This incident was detected when the {ALERT TYPE} was triggered and {TEAM/PERSON} were paged.
-
-Next, {SECONDARY PERSON} was paged, because {FIRST PERSON} didn't own the service writing to the disk, delaying the response by {XX MINUTES/HOURS}.
-
-{DESCRIBE THE IMPROVEMENT} will be set up by {TEAM OWNER OF THE IMPROVEMENT} so that {EXPECTED IMPROVEMENT}.
-```
+One member of the team happened to be looking at our grafana metrics when the error started and were able to address it promptly. If they had not seen it when it happened, they still would have received an email alerting them to them problem.
 
 ## Impact
 
 > [!NOTE]
 > Describe how the incident impacted internal and external users during the incident. Include how many support cases were raised.
 
-```md
-**EXAMPLE**:
-
-For {XXhrs XX minutes} between {XX:XX UTC and XX:XX UTC} on {MM/DD/YY}, {SUMMARY OF INCIDENT} our users experienced this incident.
-
-This incident affected {XX} customers (X% OF {SYSTEM OR SERVICE} USERS), who experienced {DESCRIPTION OF SYMPTOMS}.
-
-{XX NUMBER OF SUPPORT TICKETS AND XX NUMBER OF SOCIAL MEDIA POSTS} were submitted.
-```
+Thanks to the team members quick response, the error only occured for 5 minutes and only impacted under 10 users who weren't able to order jwt pizzas.
 
 ## Timeline
 
