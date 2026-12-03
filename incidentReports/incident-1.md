@@ -29,49 +29,30 @@ Thanks to the team members quick response, the error only occured for 5 minutes 
 > Detail the incident timeline. We recommend using UTC to standardize for timezones.
 > Include any notable lead-up events, any starts of activity, the first known impact, and escalations. Note any decisions or changed made, and when the incident ended, along with any post-impact events of note.
 
-```md
-**EXAMPLE**:
+All times are on December 2, 2026, in the local time shown on the Grafana dashboard.
 
-All times are UTC.
-
-- _11:48_ - K8S 1.9 upgrade of control plane is finished
-- _12:46_ - Upgrade to V1.9 completed, including cluster-auto scaler and the BuildEng scheduler instance
-- _14:20_ - Build Engineering reports a problem to the KITT Disturbed
-- _14:27_ - KITT Disturbed starts investigating failures of a specific EC2 instance (ip-203-153-8-204)
-- _14:42_ - KITT Disturbed cordons the node
-- _14:49_ - BuildEng reports the problem as affecting more than just one node. 86 instances of the problem show failures are more systemic
-- _15:00_ - KITT Disturbed suggests switching to the standard scheduler
-- _15:34_ - BuildEng reports 200 pods failed
-- _16:00_ - BuildEng kills all failed builds with OutOfCpu reports
-- _16:13_ - BuildEng reports the failures are consistently recurring with new builds and were not just transient.
-- _16:30_ - KITT recognize the failures as an incident and run it as an incident.
-- _16:36_ - KITT disable the Escalator autoscaler to prevent the autoscaler from removing compute to alleviate the problem.
-- _16:40_ - KITT confirms ASG is stable, cluster load is normal and customer impact resolved.
-```
+- _13:00_ - Chaos is initiated at the JWT Pizza Factory.
+- _13:00:30_ - First failed order: `POST /api/order` returns 500.
+- _13:01_ - Pizza failure and 5xx alerts fire (red dashed annotation on the Pizzas Purchases panel) and an email is sent.
+- _13:01_ - Responder sees the dashboard: Sold Pizzas dropped to 0 and Purchase Failures rose to about 1.2 per minute.
+- _13:01-13:04_ - HTTP Logs show 500s only on `/api/order`. Factory Request Logs show the factory responding with `"message": "chaos monkey"` and a `reportUrl`.
+- _13:04:42_ - Sixth and last failed order.
+- _13:05_ - Responder opens the `followLinkToEndChaos` URL from the failed order response. The factory replies "Problem resolved. Pizza is back on the menu!"
+- _13:05-13:06_ - Orders succeed again, Sold Pizzas spikes as traffic catches up, and the alerts resolve (green dashed annotation).
 
 ## Response
 
 > [!NOTE]
 > Who responded to the incident? When did they respond, and what did they do? Note any delays or obstacles to responding.
 
-```md
-**EXAMPLE**:
-
-After receiving a page at {XX:XX UTC}, {ON-CALL ENGINEER} came online at {XX:XX UTC} in {SYSTEM WHERE INCIDENT INFO IS CAPTURED}.
-
-This engineer did not have a background in the {AFFECTED SYSTEM} so a second alert was sent at {XX:XX UTC} to {ESCALATIONS ON-CALL ENGINEER} into the who came into the room at {XX:XX UTC}.
-```
+Haylee was the on-call engineer and was watching the Grafana dashboard when the failures started, so response began at about 13:01, at the same time the alert email was sent. She diagnosed the failure from the dashboard alone: the Pizzas Purchases panel showed every order failing, HTTP Logs narrowed it to `POST /api/order`, and Factory Request Logs showed the factory's "chaos monkey" response with a recovery link. There were no delays or obstacles, and no escalation was needed.
 
 ## Root cause
 
 > [!NOTE]
 > Note the final root cause of the incident, the thing identified that needs to change in order to prevent this class of incident from happening again.
 
-```md
-**EXAMPLE**:
-
-A bug in connection pool handling led to leaked connections under failure conditions, combined with lack of visibility into connection state.
-```
+The JWT Pizza Factory, our external pizza vendor, was put into a failure mode and rejected every order we forwarded to it. Our service has no fallback for factory failures: when the factory returns a non-OK status, the order endpoint returns 500 to the customer. The recovery link (`followLinkToEndChaos`) appears only in the body of the failed response, so it can be missed if the responder isn't looking at the factory logs.
 
 ## Resolution
 
@@ -79,34 +60,22 @@ A bug in connection pool handling led to leaked connections under failure condit
 > Describe how the service was restored and the incident was deemed over. Detail how the service was successfully restored and you knew how what steps you needed to take to recovery.
 > Depending on the scenario, consider these questions: How could you improve time to mitigation? How could you have cut that time by half?
 
-```md
-**EXAMPLE**:
-By Increasing the size of the BuildEng EC3 ASG to increase the number of nodes available to support the workload and reduce the likelihood of scheduling on oversubscribed nodes
+The service was restored by opening the `followLinkToEndChaos` URL found in the factory's response in the Factory Request Logs panel. The factory responded "Problem resolved. Pizza is back on the menu!", and orders started succeeding again within about a minute. No code change or redeploy was needed.
 
-Disabled the Escalator autoscaler to prevent the cluster from aggressively scaling-down
-Reverting the Build Engineering scheduler to the previous version.
-```
+We knew this was the right step because the logs showed the failure came from the factory (not our database, auth, or CPU/memory) and the factory itself supplied the link. Mitigation time could be cut further by putting the recovery link directly in the alert message.
 
 ## Prevention
 
 > [!NOTE]
 > Now that you know the root cause, can you look back and see any other incidents that could have the same root cause? If yes, note what mitigation was attempted in those incidents and ask why this incident occurred again.
 
-```md
-**EXAMPLE**:
-
-This same root cause resulted in incidents HOT-13432, HOT-14932 and HOT-19452.
-```
+This is the first incident of this type, so there are no earlier incidents with the same root cause. The alerts and dashboard we had in place (pizza failures, 5xx responses, Factory Request Logs) worked as intended, and no alert rule changes were needed after this incident. To make the same failure faster to fix in the future, we will add the recovery link and a short runbook to the alert, and consider a retry or friendlier error for factory outages.
 
 ## Action items
 
 > [!NOTE]
 > Describe the corrective action ordered to prevent this class of incident in the future. Note who is responsible and when they have to complete the work and where that work is being tracked.
 
-```md
-**EXAMPLE**:
-
-1. Manual auto-scaling rate limit put in place temporarily to limit failures
-1. Unit test and re-introduction of job rate limiting
-1. Introduction of a secondary mechanism to collect distributed rate information across cluster to guide scaling effects
-```
+1. Add the factory recovery link and a short runbook to the Pizza Order Failures alert annotation (Haylee, 2026-12-09)
+1. Write a playbook for "orders failing with `Failed to fulfill order at factory`" (Haylee, 2026-12-09)
+1. Evaluate a retry or fallback for factory failures (Haylee, 2026-12-16)
