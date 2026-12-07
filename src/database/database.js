@@ -127,7 +127,7 @@ class DB {
         const query = `UPDATE user SET ${params.join(", ")} WHERE id=${userId}`;
         await this.query(connection, query);
       }
-      return this.getUserById(connection, userId);
+      return await this.getUserById(connection, userId);
     } finally {
       connection.end();
     }
