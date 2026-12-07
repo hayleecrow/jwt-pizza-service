@@ -39,11 +39,19 @@ class DB {
     try {
       const hashedPassword = await bcrypt.hash(user.password, 10);
 
-      const userResult = await this.query(
-        connection,
-        `INSERT INTO user (name, email, password) VALUES (?, ?, ?)`,
-        [user.name, user.email, hashedPassword],
-      );
+      let userResult;
+      try {
+        userResult = await this.query(
+          connection,
+          `INSERT INTO user (name, email, password) VALUES (?, ?, ?)`,
+          [user.name, user.email, hashedPassword],
+        );
+      } catch (err) {
+        if (err.code === "ER_DUP_ENTRY") {
+          throw new StatusCodeError("email already in use", 409);
+        }
+        throw err;
+      }
       const userId = userResult.insertId;
       for (const role of user.roles) {
         switch (role.role) {
@@ -129,7 +137,14 @@ class DB {
       }
       if (setClauses.length > 0) {
         const query = `UPDATE user SET ${setClauses.join(", ")} WHERE id=?`;
-        await this.query(connection, query, [...values, userId]);
+        try {
+          await this.query(connection, query, [...values, userId]);
+        } catch (err) {
+          if (err.code === "ER_DUP_ENTRY") {
+            throw new StatusCodeError("email already in use", 409);
+          }
+          throw err;
+        }
       }
       return await this.getUserById(connection, userId);
     } finally {
@@ -559,6 +574,26 @@ class DB {
 
         for (const statement of dbModel.tableCreateStatements) {
           await connection.query(statement);
+        }
+
+        // Migration: older databases were created before email had a UNIQUE
+        // constraint. Add it now; harmless to repeat on every startup.
+        try {
+          await connection.query(`ALTER TABLE user ADD UNIQUE (email)`);
+          console.log("Added UNIQUE constraint on user.email");
+        } catch (migrationErr) {
+          if (migrationErr.code === "ER_DUP_KEYNAME") {
+            // Constraint already exists; nothing to do.
+          } else if (migrationErr.code === "ER_DUP_ENTRY") {
+            console.error(
+              "Could not add UNIQUE constraint on user.email: duplicate " +
+                "emails already exist. Find and resolve them (e.g. SELECT " +
+                "email, COUNT(*) FROM user GROUP BY email HAVING COUNT(*) > 1), " +
+                "then restart the service.",
+            );
+          } else {
+            throw migrationErr;
+          }
         }
 
         if (!dbExists) {
