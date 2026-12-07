@@ -127,10 +127,33 @@ class DB {
         const query = `UPDATE user SET ${params.join(", ")} WHERE id=${userId}`;
         await this.query(connection, query);
       }
-      return this.getUser(email, password);
+      return this.getUserById(connection, userId);
     } finally {
       connection.end();
     }
+  }
+
+  async getUserById(connection, userId) {
+    const userResult = await this.query(
+      connection,
+      `SELECT * FROM user WHERE id=?`,
+      [userId],
+    );
+    const user = userResult[0];
+    if (!user) {
+      throw new StatusCodeError("unknown user", 404);
+    }
+
+    const roleResult = await this.query(
+      connection,
+      `SELECT * FROM userRole WHERE userId=?`,
+      [user.id],
+    );
+    const roles = roleResult.map((r) => {
+      return { objectId: r.objectId || undefined, role: r.role };
+    });
+
+    return { ...user, roles: roles, password: undefined };
   }
 
   async getUsers(page = 1, limit = 10, nameFilter = "*") {
