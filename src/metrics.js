@@ -1,6 +1,9 @@
 const os = require("os");
 const config = require("./config.js");
 
+// In ECS/Docker the hostname is the container id, so it differs for every deployment.
+const INSTANCE = os.hostname();
+
 // ---- Counters (cumulative since the server started; use rate() in Grafana) ----
 const requestsByMethod = { GET: 0, POST: 0, PUT: 0, DELETE: 0 };
 const responsesByStatus = { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 };
@@ -104,7 +107,9 @@ function sendMetricToGrafana(
   unit,
   attributes = {},
 ) {
-  const allAttributes = { source: config.metrics.source, ...attributes };
+  // instance keeps each container's cumulative counters in its own series, so an old and a new
+  // container during a rolling deploy don't overwrite each other (which looks like counter resets).
+  const allAttributes = { source: config.metrics.source, instance: INSTANCE, ...attributes };
 
   const metric = {
     resourceMetrics: [
