@@ -292,15 +292,26 @@ class DB {
         [user.id, order.franchiseId, order.storeId],
       );
       const orderId = orderResult.insertId;
+      const items = [];
       for (const item of order.items) {
-        const menuId = await this.getID(connection, "id", item.menuId, "menu");
+        const menuItemResult = await this.query(
+          connection,
+          `SELECT id, price FROM menu WHERE id=?`,
+          [item.menuId],
+        );
+        if (menuItemResult.length === 0) {
+          throw new StatusCodeError("unknown menu item", 404);
+        }
+        const menuId = menuItemResult[0].id;
+        const price = menuItemResult[0].price;
         await this.query(
           connection,
           `INSERT INTO orderItem (orderId, menuId, description, price) VALUES (?, ?, ?, ?)`,
-          [orderId, menuId, item.description, item.price],
+          [orderId, menuId, item.description, price],
         );
+        items.push({ ...item, menuId, price });
       }
-      return { ...order, id: orderId };
+      return { ...order, items, id: orderId };
     } finally {
       connection.end();
     }
